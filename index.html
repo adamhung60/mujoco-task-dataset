@@ -23,9 +23,9 @@ dialog::backdrop{background:#000c}.viewer{height:100%;display:flex;flex-directio
 @media(max-width:700px){header,section,.summary,.controls{padding-inline:12px}}
 </style></head><body>
 <header><h1>Robot task and variation index</h1><p>Each variation view shows up to four videos selected for the spread of recorded parameters. Nominal shows measured contact force arrows and torque arcs. Joint shows combined variation. Appearance varies task materials on fixed motion. Counts describe previews, not production dataset size.</p>
-<nav class="links"><a href="viewer.html">3D scene, appearance and pose viewer</a><a href="viewer.html?poses=leap">LEAP Hand pose variation</a><a href="lighting.html">Lighting coverage</a><a href="lighting.html?environment=leap">LEAP Hand lighting</a><span id="released"></span></nav></header>
+<nav class="links"><a href="viewer.html">3D scene, appearance and pose viewer</a><a href="viewer.html?poses=leap">LEAP Hand pose variation</a><span id="released"></span></nav></header>
 <div class="summary" id="stats"></div>
-<div class="controls"><label id="embodimentControl" hidden>Embodiment <select id="embodiment"><option value="">All embodiments</option></select></label><label>Task <select id="task"><option value="">All tasks</option></select></label><label>Release status <select id="releaseStatus"><option value="">All</option><option value="released">Released</option><option value="unreleased">Unreleased</option></select></label><label>Axis <select id="axis"><option value="nominal" selected>Nominal</option><option value="joint">Joint</option><option value="spatial">Spatial</option><option value="geometry">Geometry</option><option value="appearance">Appearance</option></select></label><button id="play">Pause visible</button><span id="count"></span></div>
+<div class="controls"><label id="embodimentControl" hidden>Embodiment <select id="embodiment"><option value="">All embodiments</option></select></label><label>Task <select id="task"><option value="">All tasks</option></select></label><label>Release status <select id="releaseStatus"><option value="">All</option><option value="released">Released</option><option value="unreleased">Unreleased</option></select></label><label>Variation evidence <select id="evidence"><option value="variation_previews">Release-verified</option><option value="review_previews">Review archive</option></select></label><label>Axis <select id="axis"><option value="nominal" selected>Nominal</option><option value="joint">Joint</option><option value="spatial">Spatial</option><option value="geometry">Geometry</option><option value="appearance">Appearance</option></select></label><button id="play">Pause visible</button><span id="count"></span></div>
 <section><h2>Previews</h2><div id="grid"></div><p id="empty" hidden>No previews match these filters.</p></section>
 <dialog id="expanded"><div class="viewer"><header><strong id="expandedTitle"></strong><button id="close">Close</button></header><video id="player" controls playsinline></video><img id="photo" hidden style="max-width:100%;max-height:75vh;object-fit:contain" alt="Expanded asset appearance"><p id="caption"></p></div></dialog>
 <script>
@@ -63,7 +63,7 @@ function render(){
  const nominalByTask=new Map(catalog.clips.filter(clip=>clip.axis==='nominal').map(clip=>[clip.task,clip]));
  const previewCount=axis==='nominal'?1:catalog.variation_preview_count;
  const videosFor=t=>axis==='nominal'?[nominalByTask.get(t.task)].filter(Boolean):
-  (catalog.variation_previews[t.task]?.[axis]||[]).map(id=>clipsById.get(id));
+  (catalog[$('evidence').value]?.[t.task]?.[axis]||[]).map(id=>clipsById.get(id));
  const groups=tasks.map(task=>({task,videos:videosFor(task)}));
  const selected=groups.flatMap(group=>group.videos);
  const missing=groups.filter(group=>group.videos.length<previewCount);
@@ -79,7 +79,7 @@ function render(){
   const tile=document.createElement('div');tile.className='tile placeholder';
   const name=document.createElement('strong');name.textContent=taskTitle(task);
   const note=document.createElement('span');
-  note.textContent=axis==='nominal'?'Current nominal video unavailable':`${videos.length} of ${previewCount} verified ${axis} variation videos available`;
+  note.textContent=axis==='nominal'?'Current nominal video unavailable':`${videos.length} of ${previewCount} ${axis} videos available in this view`;
   tile.append(name,note);grid.append(tile);
  }
  observer=new IntersectionObserver(entries=>{for(const e of entries){const v=e.target;if(e.isIntersecting){if(!v.src)v.src=v.dataset.src;if(playing)v.play().catch(()=>{})}else v.pause()}},{rootMargin:'150px'});
@@ -88,7 +88,7 @@ function render(){
 function expand(c){$('expandedTitle').textContent=taskTitle(catalog.tasks.find(t=>t.task===c.task));$('caption').textContent=[c.cohort,c.axis,c.lighting,c.quality,c.outcome].filter(x=>x&&x!=='unknown').join(' · ');$('player').hidden=c.media_type==='image';$('photo').hidden=c.media_type!=='image';if(c.media_type==='image')$('photo').src=c.src;else $('player').src=c.src;$('expanded').showModal();if(c.media_type!=='image')$('player').play().catch(()=>{})}
 $('close').onclick=()=>$('expanded').close();$('expanded').onclose=()=>{$('player').pause();$('player').removeAttribute('src');$('player').load();$('photo').removeAttribute('src')};
 $('embodiment').onchange=()=>{updateTaskOptions();render()};
-for(const k of ['task','releaseStatus','axis'])$(k).onchange=render;
+for(const k of ['task','releaseStatus','axis','evidence'])$(k).onchange=render;
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause visible':'Play visible';document.querySelectorAll('.tile video').forEach(v=>{if(playing&&v.src&&v.getBoundingClientRect().bottom>0&&v.getBoundingClientRect().top<innerHeight)v.play().catch(()=>{});else v.pause()})};
 fetch('catalog.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Catalog HTTP '+r.status);return r.json()}).then(data=>{catalog=data;summary();const axis=new URLSearchParams(location.search).get('axis');if([...$('axis').options].some(option=>option.value===axis))$('axis').value=axis;render()}).catch(e=>{$('count').textContent=e.message});
 </script></body></html>
