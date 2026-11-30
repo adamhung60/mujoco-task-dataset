@@ -126,10 +126,10 @@
     "generation_hold": null
   },
   "nut_on_bolt": {
-    "revision": "qualification_v27",
-    "release_sha256": "9c2103d6b7c97edc806df8824c4d31a96106c7e941a84df05b096c785160fe5b",
-    "review_sampler_match": "legacy_unverified",
-    "generation_hold": "The qualified sampler is compact. The requested broad spatial distribution is under review."
+    "revision": "qualification_broad_v29",
+    "release_sha256": "81fe051ec62d255fe7443464d1c71572ff53046f061a9961f1040023f644d8b8",
+    "review_sampler_match": "verified",
+    "generation_hold": null
   },
   "plate_edge_seat": {
     "revision": "qualification_v3",
