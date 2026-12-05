@@ -71,7 +71,7 @@ function render(){
  $('empty').hidden=tasks.length>0;
  const grid=$('grid');grid.replaceChildren();
  for(const c of selected){const tile=document.createElement('button');tile.className='tile';tile.type='button';
-  const media=c.media_type==='image'?document.createElement('img'):document.createElement('video');if(c.media_type==='image'){media.src=c.src;media.alt=c.quality}else{media.muted=true;media.loop=true;media.playsInline=true;media.preload='none';media.dataset.src=c.src}
+  const media=c.media_type==='image'?document.createElement('img'):document.createElement('video');if(c.media_type==='image'){media.src=c.src;media.alt=c.quality}else{media.muted=true;media.loop=true;media.playsInline=true;media.preload='none';media.dataset.src=videoUrl(c)}
   const label=document.createElement('div');label.className='label';label.textContent=taskTitle(tasksById.get(c.task));
   const meta=document.createElement('div');meta.className='meta';meta.textContent=[c.cohort,c.axis,c.quality!=='unknown'?c.quality:null,c.id.startsWith('joint_pose:leap_')?c.lighting:null,c.outcome].filter(Boolean).join(' · ');
   tile.append(media,label,meta);tile.onclick=()=>expand(c);grid.append(tile)}
@@ -85,7 +85,11 @@ function render(){
  observer=new IntersectionObserver(entries=>{for(const e of entries){const v=e.target;if(e.isIntersecting){if(!v.src)v.src=v.dataset.src;if(playing)v.play().catch(()=>{})}else v.pause()}},{rootMargin:'150px'});
  grid.querySelectorAll('video').forEach(v=>observer.observe(v));
 }
-function expand(c){$('expandedTitle').textContent=taskTitle(catalog.tasks.find(t=>t.task===c.task));$('caption').textContent=[c.cohort,c.axis,c.lighting,c.quality,c.outcome].filter(x=>x&&x!=='unknown').join(' · ');$('player').hidden=c.media_type==='image';$('photo').hidden=c.media_type!=='image';if(c.media_type==='image')$('photo').src=c.src;else $('player').src=c.src;$('expanded').showModal();if(c.media_type!=='image')$('player').play().catch(()=>{})}
+function videoUrl(clip){
+ if(clip.axis!=='nominal'||!clip.video_sha256)return clip.src;
+ const url=new URL(clip.src,document.baseURI);url.searchParams.set('v',clip.video_sha256);return url.href;
+}
+function expand(c){$('expandedTitle').textContent=taskTitle(catalog.tasks.find(t=>t.task===c.task));$('caption').textContent=[c.cohort,c.axis,c.lighting,c.quality,c.outcome].filter(x=>x&&x!=='unknown').join(' · ');$('player').hidden=c.media_type==='image';$('photo').hidden=c.media_type!=='image';if(c.media_type==='image')$('photo').src=c.src;else $('player').src=videoUrl(c);$('expanded').showModal();if(c.media_type!=='image')$('player').play().catch(()=>{})}
 $('close').onclick=()=>$('expanded').close();$('expanded').onclose=()=>{$('player').pause();$('player').removeAttribute('src');$('player').load();$('photo').removeAttribute('src')};
 $('embodiment').onchange=()=>{updateTaskOptions();render()};
 for(const k of ['task','releaseStatus','axis','evidence'])$(k).onchange=render;
